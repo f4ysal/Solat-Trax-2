@@ -1,0 +1,1160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Solat Trax - Daily Prayer Tracker</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --primary-color: #1e40af;
+            --secondary-color: #10b981;
+            --bg-light: #f3f4f6;
+            --bg-dark: #1f2937;
+            --text-light: #111827;
+            --text-dark: #f9fafb;
+            --card-light: #ffffff;
+            --card-dark: #374151;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            transition: all 0.3s ease;
+            min-height: 100vh;
+            background: var(--bg-light);
+            color: var(--text-light);
+        }
+
+        body.dark-mode {
+            background: var(--bg-dark);
+            color: var(--text-dark);
+        }
+
+        .glass-effect {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .prayer-card {
+            background: var(--card-light);
+            border-radius: 16px;
+            padding: 20px;
+            margin-bottom: 16px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+            transition: all 0.3s ease;
+        }
+
+        body.dark-mode .prayer-card {
+            background: var(--card-dark);
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.3);
+        }
+
+        .prayer-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+        }
+
+        .checkbox-wrapper {
+            position: relative;
+            display: inline-block;
+            margin: 8px 0;
+            width: 100%;
+        }
+
+        .checkbox-wrapper input[type="checkbox"] {
+            position: absolute;
+            opacity: 0;
+            cursor: pointer;
+        }
+
+        .checkmark {
+            position: relative;
+            display: inline-block;
+            width: 24px;
+            height: 24px;
+            background-color: #e5e7eb;
+            border-radius: 6px;
+            transition: all 0.3s ease;
+            margin-right: 12px;
+            vertical-align: middle;
+        }
+
+        body.dark-mode .checkmark {
+            background-color: #4b5563;
+        }
+
+        .checkbox-wrapper input[type="checkbox"]:checked ~ .checkmark {
+            background-color: var(--secondary-color);
+            animation: checkPulse 0.4s ease;
+        }
+
+        .checkmark:after {
+            content: "";
+            position: absolute;
+            display: none;
+            left: 8px;
+            top: 4px;
+            width: 6px;
+            height: 12px;
+            border: solid white;
+            border-width: 0 3px 3px 0;
+            transform: rotate(45deg);
+        }
+
+        .checkbox-wrapper input[type="checkbox"]:checked ~ .checkmark:after {
+            display: block;
+        }
+
+        @keyframes checkPulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.2); }
+            100% { transform: scale(1); }
+        }
+
+        .progress-ring {
+            transform: rotate(-90deg);
+        }
+
+        .progress-ring-circle {
+            transition: stroke-dashoffset 0.5s ease;
+        }
+
+        .fade-in {
+            animation: fadeIn 0.5s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.5);
+            backdrop-filter: blur(5px);
+        }
+
+        .modal-content {
+            background: var(--card-light);
+            margin: 5% auto;
+            padding: 20px;
+            border-radius: 16px;
+            width: 90%;
+            max-width: 600px;
+            max-height: 85vh;
+            overflow-y: auto;
+            animation: slideIn 0.3s ease;
+        }
+
+        body.dark-mode .modal-content {
+            background: var(--card-dark);
+        }
+
+        @keyframes slideIn {
+            from { transform: translateY(-50px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+
+        .streak-badge {
+            background: linear-gradient(135deg, #f59e0b, #ef4444);
+            color: white;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 14px;
+            font-weight: bold;
+            display: inline-block;
+            margin-left: 10px;
+        }
+
+        .prayer-time {
+            font-size: 12px;
+            color: #6b7280;
+            margin-top: 4px;
+        }
+
+        body.dark-mode .prayer-time {
+            color: #9ca3af;
+        }
+
+        .add-2-btn {
+            background: var(--primary-color);
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: 600;
+        }
+
+        .add-2-btn:hover {
+            background: #1e3a8a;
+            transform: scale(1.05);
+        }
+
+        .add-2-btn:active {
+            transform: scale(0.95);
+        }
+
+        .theme-toggle {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            width: 56px;
+            height: 56px;
+            border-radius: 50%;
+            background: var(--primary-color);
+            color: white;
+            border: none;
+            cursor: pointer;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+            transition: all 0.3s ease;
+            z-index: 100;
+        }
+
+        .theme-toggle:hover {
+            transform: scale(1.1);
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.2);
+        }
+
+        .motivational-quote {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 16px;
+            border-radius: 12px;
+            margin: 16px 0;
+            text-align: center;
+            font-style: italic;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+        }
+
+        .folder {
+            margin: 8px 0;
+            border-radius: 8px;
+            overflow: hidden;
+            background: var(--bg-light);
+            transition: all 0.3s ease;
+        }
+
+        body.dark-mode .folder {
+            background: var(--bg-dark);
+        }
+
+        .folder-header {
+            padding: 12px 16px;
+            background: var(--primary-color);
+            color: white;
+            cursor: pointer;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-weight: 600;
+        }
+
+        .folder-content {
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.3s ease;
+        }
+
+        .folder-content.open {
+            max-height: 1000px;
+        }
+
+        .day-item {
+            padding: 12px 16px;
+            border-bottom: 1px solid rgba(0, 0, 0, 0.1);
+            cursor: pointer;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            transition: all 0.2s ease;
+        }
+
+        body.dark-mode .day-item {
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .day-item:hover {
+            background: rgba(0, 0, 0, 0.05);
+            padding-left: 24px;
+        }
+
+        .day-item:last-child {
+            border-bottom: none;
+        }
+
+        .edit-form {
+            padding: 16px;
+            background: var(--bg-light);
+            border-radius: 8px;
+            margin-top: 16px;
+        }
+
+        body.dark-mode .edit-form {
+            background: var(--bg-dark);
+        }
+
+        .save-btn {
+            background: var(--secondary-color);
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            margin-top: 16px;
+            width: 100%;
+            transition: all 0.3s ease;
+        }
+
+        .save-btn:hover {
+            background: #059669;
+            transform: translateY(-2px);
+        }
+
+        .tahajjud-item {
+            display: flex;
+            align-items: center;
+            margin: 8px 0;
+        }
+
+        .tahajjud-rakats {
+            margin-left: auto;
+            font-weight: 600;
+            color: var(--primary-color);
+        }
+
+        @media (max-width: 640px) {
+            .prayer-card {
+                padding: 16px;
+            }
+            
+            .modal-content {
+                margin: 10% auto;
+                width: 95%;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="min-h-screen p-4 pb-20">
+        <!-- Header -->
+        <header class="text-center mb-6 fade-in">
+            <h1 class="text-3xl font-bold text-blue-600 mb-2">
+                <i class="fas fa-mosque mr-2"></i>Solat Trax
+            </h1>
+            <div id="hijriDate" class="text-lg font-semibold text-gray-600 dark:text-gray-300"></div>
+            <div id="gregorianDate" class="text-sm text-gray-500 dark:text-gray-400"></div>
+        </header>
+
+        <!-- Progress Meter -->
+        <div class="flex justify-center mb-6 fade-in">
+            <div class="relative">
+                <svg width="160" height="160" class="progress-ring">
+                    <circle cx="80" cy="80" r="70" stroke="#e5e7eb" stroke-width="12" fill="none" />
+                    <circle id="progressCircle" cx="80" cy="80" r="70" stroke="#10b981" stroke-width="12" fill="none"
+                        stroke-dasharray="440" stroke-dashoffset="440" class="progress-ring-circle" />
+                </svg>
+                <div class="absolute inset-0 flex flex-col items-center justify-center">
+                    <span id="progressPercent" class="text-3xl font-bold">0%</span>
+                    <span class="text-sm text-gray-500">Completed</span>
+                    <div id="streakBadge" class="streak-badge mt-2" style="display: none;">
+                        <i class="fas fa-fire"></i> <span id="streakCount">0</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Motivational Quote -->
+        <div id="motivationalQuote" class="motivational-quote fade-in">
+            "Prayer is the pillar of religion. Whoever establishes it, establishes religion; and whoever destroys it, destroys religion."
+        </div>
+
+        <!-- Prayer Cards -->
+        <div class="max-w-2xl mx-auto">
+            <!-- Fajr -->
+            <div class="prayer-card fade-in">
+                <div class="flex justify-between items-start mb-3">
+                    <div>
+                        <h3 class="text-xl font-semibold flex items-center">
+                            <i class="fas fa-sun text-yellow-500 mr-2"></i>Fajr
+                        </h3>
+                        <div class="prayer-time" id="fajrTime">05:30 AM</div>
+                    </div>
+                </div>
+                <div class="space-y-2">
+                    <label class="checkbox-wrapper">
+                        <input type="checkbox" id="fajr-fard" data-prayer="fajr" data-type="fard">
+                        <span class="checkmark"></span>
+                        <span>Fard (2 Rakats)</span>
+                    </label>
+                    <label class="checkbox-wrapper">
+                        <input type="checkbox" id="fajr-sunnah" data-prayer="fajr" data-type="sunnah">
+                        <span class="checkmark"></span>
+                        <span>Sunnah (2 Rakats)</span>
+                    </label>
+                </div>
+            </div>
+
+            <!-- Dhuhr -->
+            <div class="prayer-card fade-in">
+                <div class="flex justify-between items-start mb-3">
+                    <div>
+                        <h3 class="text-xl font-semibold flex items-center">
+                            <i class="fas fa-cloud-sun text-orange-500 mr-2"></i>Dhuhr
+                        </h3>
+                        <div class="prayer-time" id="dhuhrTime">12:30 PM</div>
+                    </div>
+                </div>
+                <div class="space-y-2">
+                    <label class="checkbox-wrapper">
+                        <input type="checkbox" id="dhuhr-fard" data-prayer="dhuhr" data-type="fard">
+                        <span class="checkmark"></span>
+                        <span>Fard (4 Rakats)</span>
+                    </label>
+                    <label class="checkbox-wrapper">
+                        <input type="checkbox" id="dhuhr-sunnah" data-prayer="dhuhr" data-type="sunnah">
+                        <span class="checkmark"></span>
+                        <span>Sunnah (4 Rakats)</span>
+                    </label>
+                    <label class="checkbox-wrapper">
+                        <input type="checkbox" id="dhuhr-nafl" data-prayer="dhuhr" data-type="nafl">
+                        <span class="checkmark"></span>
+                        <span>Nafl (2 Rakats)</span>
+                    </label>
+                </div>
+            </div>
+
+            <!-- Asr -->
+            <div class="prayer-card fade-in">
+                <div class="flex justify-between items-start mb-3">
+                    <div>
+                        <h3 class="text-xl font-semibold flex items-center">
+                            <i class="fas fa-cloud text-blue-500 mr-2"></i>Asr
+                        </h3>
+                        <div class="prayer-time" id="asrTime">03:45 PM</div>
+                    </div>
+                </div>
+                <div class="space-y-2">
+                    <label class="checkbox-wrapper">
+                        <input type="checkbox" id="asr-fard" data-prayer="asr" data-type="fard">
+                        <span class="checkmark"></span>
+                        <span>Fard (4 Rakats)</span>
+                    </label>
+                    <label class="checkbox-wrapper">
+                        <input type="checkbox" id="asr-sunnah" data-prayer="asr" data-type="sunnah">
+                        <span class="checkmark"></span>
+                        <span>Sunnah (4 Rakats)</span>
+                    </label>
+                </div>
+            </div>
+
+            <!-- Maghrib -->
+            <div class="prayer-card fade-in">
+                <div class="flex justify-between items-start mb-3">
+                    <div>
+                        <h3 class="text-xl font-semibold flex items-center">
+                            <i class="fas fa-sunset text-red-500 mr-2"></i>Maghrib
+                        </h3>
+                        <div class="prayer-time" id="maghribTime">06:15 PM</div>
+                    </div>
+                </div>
+                <div class="space-y-2">
+                    <label class="checkbox-wrapper">
+                        <input type="checkbox" id="maghrib-fard" data-prayer="maghrib" data-type="fard">
+                        <span class="checkmark"></span>
+                        <span>Fard (3 Rakats)</span>
+                    </label>
+                    <label class="checkbox-wrapper">
+                        <input type="checkbox" id="maghrib-sunnah" data-prayer="maghrib" data-type="sunnah">
+                        <span class="checkmark"></span>
+                        <span>Sunnah (2 Rakats)</span>
+                    </label>
+                </div>
+            </div>
+
+            <!-- Isha -->
+            <div class="prayer-card fade-in">
+                <div class="flex justify-between items-start mb-3">
+                    <div>
+                        <h3 class="text-xl font-semibold flex items-center">
+                            <i class="fas fa-moon text-indigo-500 mr-2"></i>Isha
+                        </h3>
+                        <div class="prayer-time" id="ishaTime">08:00 PM</div>
+                    </div>
+                </div>
+                <div class="space-y-2">
+                    <label class="checkbox-wrapper">
+                        <input type="checkbox" id="isha-fard" data-prayer="isha" data-type="fard">
+                        <span class="checkmark"></span>
+                        <span>Fard (4 Rakats)</span>
+                    </label>
+                    <label class="checkbox-wrapper">
+                        <input type="checkbox" id="isha-sunnah" data-prayer="isha" data-type="sunnah">
+                        <span class="checkmark"></span>
+                        <span>Sunnah (2 Rakats)</span>
+                    </label>
+                    <label class="checkbox-wrapper">
+                        <input type="checkbox" id="isha-nafl" data-prayer="isha" data-type="nafl">
+                        <span class="checkmark"></span>
+                        <span>Nafl (2 Rakats)</span>
+                    </label>
+                    <label class="checkbox-wrapper">
+                        <input type="checkbox" id="isha-witr" data-prayer="isha" data-type="witr">
+                        <span class="checkmark"></span>
+                        <span>Witr (3 Rakats)</span>
+                    </label>
+                </div>
+            </div>
+
+            <!-- Tahajjud -->
+            <div class="prayer-card fade-in">
+                <div class="flex justify-between items-start mb-3">
+                    <div>
+                        <h3 class="text-xl font-semibold flex items-center">
+                            <i class="fas fa-star text-purple-500 mr-2"></i>Tahajjud
+                        </h3>
+                        <div class="prayer-time" id="tahajjudTime">After Midnight</div>
+                    </div>
+                    <button class="add-2-btn" onclick="addTahajjudRakats()">
+                        <i class="fas fa-plus mr-1"></i>+2
+                    </button>
+                </div>
+                <div id="tahajjudRakats" class="space-y-2">
+                    <p class="text-sm text-gray-500 dark:text-gray-400">Click +2 to add rakats</p>
+                </div>
+            </div>
+
+            <!-- All Data Button -->
+            <button onclick="showAllData()" class="w-full bg-blue-600 text-white py-3 rounded-lg font-semibold hover:bg-blue-700 transition-all duration-300 transform hover:scale-105 shadow-lg fade-in">
+                <i class="fas fa-chart-line mr-2"></i>All Data
+            </button>
+        </div>
+    </div>
+
+    <!-- Theme Toggle Button -->
+    <button class="theme-toggle" onclick="toggleTheme()">
+        <i class="fas fa-moon" id="themeIcon"></i>
+    </button>
+
+    <!-- All Data Modal -->
+    <div id="dataModal" class="modal">
+        <div class="modal-content">
+            <div class="flex justify-between items-center mb-4">
+                <h2 class="text-2xl font-bold">Prayer History</h2>
+                <button onclick="closeModal()" class="text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200">
+                    <i class="fas fa-times text-2xl"></i>
+                </button>
+            </div>
+            <div id="dataContent"></div>
+        </div>
+    </div>
+
+    <script>
+        // Initialize app
+        let prayerData = JSON.parse(localStorage.getItem('solatTraxData')) || {};
+        let tahajjudSets = [];
+        let currentStreak = 0;
+        let lastCompletionDate = null;
+
+        // Motivational quotes
+        const quotes = [
+            "Prayer is the pillar of religion. Whoever establishes it, establishes religion; and whoever destroys it, destroys religion.",
+            "The key to Paradise is prayer, and the key to prayer is purification.",
+            "Prayer is a conversation with Allah, and the best time to talk to Him is when no one else is listening.",
+            "Your prayers are your private moments with Allah. Make them count.",
+            "In prayer, we find peace. In peace, we find strength.",
+            "The believer's shadow on the Day of Judgment will be their prayers.",
+            "Prayer is not just an obligation, it's an honor and a privilege."
+        ];
+
+        // Initialize dates
+        function updateDates() {
+            const now = new Date();
+            
+            // Gregorian date
+            const gregorianOptions = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
+            document.getElementById('gregorianDate').textContent = now.toLocaleDateString('en-US', gregorianOptions);
+            
+            // Hijri date (simplified calculation - in real app, use API)
+            const hijriDate = calculateHijriDate(now);
+            document.getElementById('hijriDate').textContent = hijriDate;
+        }
+
+        // Simplified Hijri date calculation
+        function calculateHijriDate(date) {
+            const hijriMonths = ['Muharram', 'Safar', 'Rabi\' al-Awwal', 'Rabi\' al-Thani', 'Jumada al-Awwal', 'Jumada al-Thani', 'Rajab', 'Sha\'ban', 'Ramadan', 'Shawwal', 'Dhu al-Qi\'dah', 'Dhu al-Hijjah'];
+            
+            // This is a simplified calculation. For accurate dates, use an API
+            const day = date.getDate();
+            const month = hijriMonths[(date.getMonth() + 2) % 12];
+            const year = date.getFullYear() - 579;
+            
+            return `${day} ${month}, ${year} AH`;
+        }
+
+        // Set prayer times (simplified - in real app, use API based on location)
+        function setPrayerTimes() {
+            // These are example times. In a real app, calculate based on user location
+            document.getElementById('fajrTime').textContent = '05:30 AM';
+            document.getElementById('dhuhrTime').textContent = '12:30 PM';
+            document.getElementById('asrTime').textContent = '03:45 PM';
+            document.getElementById('maghribTime').textContent = '06:15 PM';
+            document.getElementById('ishaTime').textContent = '08:00 PM';
+        }
+
+        // Check if it's a new day
+        function checkNewDay() {
+            const today = new Date().toDateString();
+            const lastSaved = localStorage.getItem('lastSavedDate');
+            
+            if (lastSaved !== today) {
+                // Reset data for new day
+                resetDailyData();
+                localStorage.setItem('lastSavedDate', today);
+            }
+        }
+
+        // Reset daily data
+        function resetDailyData() {
+            // Save yesterday's data if completed
+            const yesterday = new Date();
+            yesterday.setDate(yesterday.getDate() - 1);
+            const yesterdayKey = yesterday.toDateString();
+            
+            if (prayerData[yesterdayKey] && prayerData[yesterdayKey].completed) {
+                updateStreak();
+            }
+            
+            // Reset checkboxes
+            document.querySelectorAll('input[type="checkbox"]').forEach(cb => {
+                cb.checked = false;
+            });
+            
+            // Reset Tahajjud
+            tahajjudSets = [];
+            updateTahajjudDisplay();
+            
+            // Update progress
+            updateProgress();
+        }
+
+        // Update streak
+        function updateStreak() {
+            const yesterday = new Date();
+            yesterday.setDate(yesterday.getDate() - 1);
+            const yesterdayKey = yesterday.toDateString();
+            
+            if (prayerData[yesterdayKey] && prayerData[yesterdayKey].completed) {
+                currentStreak = (localStorage.getItem('currentStreak') || 0) * 1 + 1;
+                localStorage.setItem('currentStreak', currentStreak);
+                
+                const streakBadge = document.getElementById('streakBadge');
+                const streakCount = document.getElementById('streakCount');
+                
+                streakBadge.style.display = 'inline-block';
+                streakCount.textContent = currentStreak;
+            }
+        }
+
+        // Add Tahajjud rakats
+        function addTahajjudRakats() {
+            tahajjudSets.push(false);
+            updateTahajjudDisplay();
+            saveData();
+            updateProgress();
+        }
+
+        // Update Tahajjud display
+        function updateTahajjudDisplay() {
+            const container = document.getElementById('tahajjudRakats');
+            
+            if (tahajjudSets.length === 0) {
+                container.innerHTML = '<p class="text-sm text-gray-500 dark:text-gray-400">Click +2 to add rakats</p>';
+            } else {
+                container.innerHTML = '';
+                tahajjudSets.forEach((completed, index) => {
+                    const label = document.createElement('label');
+                    label.className = 'checkbox-wrapper';
+                    label.innerHTML = `
+                        <input type="checkbox" id="tahajjud-${index}" data-prayer="tahajjud" data-type="set" data-index="${index}" ${completed ? 'checked' : ''}>
+                        <span class="checkmark"></span>
+                        <span class="tahajjud-rakats">2 Rakats</span>
+                    `;
+                    
+                    const checkbox = label.querySelector('input[type="checkbox"]');
+                    checkbox.addEventListener('change', function() {
+                        tahajjudSets[index] = this.checked;
+                        saveData();
+                        updateProgress();
+                    });
+                    
+                    container.appendChild(label);
+                });
+            }
+        }
+
+        // Save data
+        function saveData() {
+            const today = new Date().toDateString();
+            const todayData = {
+                prayers: {},
+                tahajjudSets: tahajjudSets,
+                timestamp: new Date().toISOString()
+            };
+            
+            // Collect prayer data
+            document.querySelectorAll('input[type="checkbox"]:not([data-prayer="tahajjud"])').forEach(cb => {
+                const prayer = cb.dataset.prayer;
+                const type = cb.dataset.type;
+                
+                if (!todayData.prayers[prayer]) {
+                    todayData.prayers[prayer] = {};
+                }
+                
+                todayData.prayers[prayer][type] = cb.checked;
+            });
+            
+            prayerData[today] = todayData;
+            localStorage.setItem('solatTraxData', JSON.stringify(prayerData));
+        }
+
+        // Update progress
+        function updateProgress() {
+            const totalPrayers = 15; // 5 fard + 5 sunnah + 2 nafl + 1 witr + 2 tahajjud (if prayed)
+            let completedPrayers = 0;
+            
+            // Count completed prayers
+            document.querySelectorAll('input[type="checkbox"]:checked:not([data-prayer="tahajjud"])').forEach(() => {
+                completedPrayers++;
+            });
+            
+            // Add Tahajjud
+            const completedTahajjudSets = tahajjudSets.filter(set => set).length;
+            if (completedTahajjudSets > 0) {
+                completedPrayers += Math.min(completedTahajjudSets, 2); // Max 2 points for Tahajjud
+            }
+            
+            const percentage = Math.round((completedPrayers / totalPrayers) * 100);
+            
+            // Update progress circle
+            const circle = document.getElementById('progressCircle');
+            const circumference = 2 * Math.PI * 70;
+            const offset = circumference - (percentage / 100) * circumference;
+            circle.style.strokeDashoffset = offset;
+            
+            // Update percentage text
+            document.getElementById('progressPercent').textContent = percentage + '%';
+            
+            // Save completion status
+            const today = new Date().toDateString();
+            if (!prayerData[today]) {
+                prayerData[today] = {};
+            }
+            prayerData[today].completed = percentage === 100;
+            localStorage.setItem('solatTraxData', JSON.stringify(prayerData));
+            
+            // Update motivational quote based on progress
+            updateMotivationalQuote(percentage);
+        }
+
+        // Update motivational quote
+        function updateMotivationalQuote(percentage) {
+            const quoteElement = document.getElementById('motivationalQuote');
+            
+            if (percentage === 100) {
+                quoteElement.textContent = "Masha'Allah! You've completed all your prayers today. May Allah accept your worship!";
+                quoteElement.style.background = 'linear-gradient(135deg, #10b981 0%, #059669 100%)';
+            } else if (percentage >= 80) {
+                quoteElement.textContent = "Excellent progress! You're almost there. Keep going strong!";
+                quoteElement.style.background = 'linear-gradient(135deg, #3b82f6 0%, #2563eb 100%)';
+            } else if (percentage >= 50) {
+                quoteElement.textContent = "Good effort! Every prayer counts. Keep striving for excellence.";
+                quoteElement.style.background = 'linear-gradient(135deg, #f59e0b 0%, #d97706 100%)';
+            } else {
+                quoteElement.textContent = quotes[Math.floor(Math.random() * quotes.length)];
+                quoteElement.style.background = 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)';
+            }
+        }
+
+        // Show all data
+        function showAllData() {
+            const modal = document.getElementById('dataModal');
+            const content = document.getElementById('dataContent');
+            
+            content.innerHTML = '';
+            
+            // Group data by month
+            const groupedData = {};
+            
+            Object.keys(prayerData).forEach(dateStr => {
+                const date = new Date(dateStr);
+                const monthKey = `${date.getFullYear()}-${date.getMonth()}`;
+                
+                if (!groupedData[monthKey]) {
+                    groupedData[monthKey] = {
+                        monthName: date.toLocaleDateString('en-US', { month: 'long', year: 'numeric' }),
+                        days: []
+                    };
+                }
+                
+                groupedData[monthKey].days.push({
+                    date: dateStr,
+                    day: date.getDate(),
+                    data: prayerData[dateStr]
+                });
+            });
+            
+            // Sort months
+            const sortedMonths = Object.keys(groupedData).sort((a, b) => b - a);
+            
+            if (sortedMonths.length === 0) {
+                content.innerHTML = '<p class="text-center text-gray-500">No data available yet.</p>';
+            } else {
+                sortedMonths.forEach(monthKey => {
+                    const monthData = groupedData[monthKey];
+                    const folder = document.createElement('div');
+                    folder.className = 'folder';
+                    
+                    const header = document.createElement('div');
+                    header.className = 'folder-header';
+                    header.innerHTML = `
+                        <span><i class="fas fa-folder mr-2"></i>${monthData.monthName}</span>
+                        <i class="fas fa-chevron-down"></i>
+                    `;
+                    
+                    const folderContent = document.createElement('div');
+                    folderContent.className = 'folder-content';
+                    
+                    // Sort days
+                    monthData.days.sort((a, b) => b.day - a.day);
+                    
+                    monthData.days.forEach(dayData => {
+                        const dayItem = document.createElement('div');
+                        dayItem.className = 'day-item';
+                        
+                        let completedCount = 0;
+                        let totalCount = 0;
+                        
+                        // Count prayers
+                        Object.values(dayData.data.prayers || {}).forEach(prayerTypes => {
+                            Object.values(prayerTypes).forEach(completed => {
+                                totalCount++;
+                                if (completed) completedCount++;
+                            });
+                        });
+                        
+                        // Add Tahajjud
+                        if (dayData.data.tahajjudSets && dayData.data.tahajjudSets.length > 0) {
+                            const completedTahajjud = dayData.data.tahajjudSets.filter(set => set).length;
+                            totalCount += 2;
+                            completedCount += Math.min(completedTahajjud, 2);
+                        }
+                        
+                        const percentage = totalCount > 0 ? Math.round((completedCount / totalCount) * 100) : 0;
+                        
+                        dayItem.innerHTML = `
+                            <div>
+                                <span class="font-semibold">${dayData.day}</span>
+                                <span class="text-sm text-gray-500 ml-2">${completedCount}/${totalCount}</span>
+                            </div>
+                            <div class="text-right">
+                                <span class="font-bold ${percentage === 100 ? 'text-green-600' : 'text-blue-600'}">${percentage}%</span>
+                            </div>
+                        `;
+                        
+                        dayItem.onclick = function() {
+                            showDayDetails(dayData.date, dayData.data);
+                        };
+                        
+                        folderContent.appendChild(dayItem);
+                    });
+                    
+                    header.onclick = function() {
+                        folderContent.classList.toggle('open');
+                        const icon = header.querySelector('.fa-chevron-down');
+                        icon.classList.toggle('fa-chevron-up');
+                    };
+                    
+                    folder.appendChild(header);
+                    folder.appendChild(folderContent);
+                    content.appendChild(folder);
+                });
+            }
+            
+            modal.style.display = 'block';
+        }
+
+        // Show day details for editing
+        function showDayDetails(dateStr, dayData) {
+            const modal = document.getElementById('dataModal');
+            const content = document.getElementById('dataContent');
+            
+            const date = new Date(dateStr);
+            const formattedDate = date.toLocaleDateString('en-US', { 
+                weekday: 'long', 
+                year: 'numeric', 
+                month: 'long', 
+                day: 'numeric' 
+            });
+            
+            content.innerHTML = `
+                <div class="mb-4">
+                    <button onclick="showAllData()" class="text-blue-600 hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-300">
+                        <i class="fas fa-arrow-left mr-2"></i>Back to All Data
+                    </button>
+                </div>
+                <h3 class="text-xl font-bold mb-4">${formattedDate}</h3>
+                <div class="edit-form">
+                    <h4 class="font-semibold mb-3">Prayer Details</h4>
+                    <div class="space-y-3">
+                        ${generatePrayerCheckboxes(dayData.prayers || {})}
+                    </div>
+                    
+                    <h4 class="font-semibold mb-3 mt-6">Tahajjud</h4>
+                    <div id="editTahajjud" class="space-y-2">
+                        ${generateTahajjudCheckboxes(dayData.tahajjudSets || [])}
+                    </div>
+                    
+                    <button class="save-btn" onclick="saveEditedData('${dateStr}')">
+                        <i class="fas fa-save mr-2"></i>Save Changes
+                    </button>
+                </div>
+            `;
+        }
+
+        // Generate prayer checkboxes for editing
+        function generatePrayerCheckboxes(prayers) {
+            let html = '';
+            const prayerNames = {
+                fajr: 'Fajr',
+                dhuhr: 'Dhuhr',
+                asr: 'Asr',
+                maghrib: 'Maghrib',
+                isha: 'Isha'
+            };
+            
+            const prayerTypes = {
+                fard: 'Fard',
+                sunnah: 'Sunnah',
+                nafl: 'Nafl',
+                witr: 'Witr'
+            };
+            
+            Object.entries(prayers).forEach(([prayer, types]) => {
+                html += `<h5 class="font-medium mt-4 mb-2">${prayerNames[prayer]}</h5>`;
+                Object.entries(types).forEach(([type, completed]) => {
+                    if (prayerTypes[type]) {
+                        html += `
+                            <label class="checkbox-wrapper">
+                                <input type="checkbox" data-prayer="${prayer}" data-type="${type}" ${completed ? 'checked' : ''}>
+                                <span class="checkmark"></span>
+                                <span>${prayerTypes[type]}</span>
+                            </label>
+                        `;
+                    }
+                });
+            });
+            
+            return html;
+        }
+
+        // Generate Tahajjud checkboxes for editing
+        function generateTahajjudCheckboxes(sets) {
+            let html = '';
+            
+            if (sets.length === 0) {
+                html = '<p class="text-sm text-gray-500">No Tahajjud recorded</p>';
+            } else {
+                sets.forEach((completed, index) => {
+                    html += `
+                        <label class="checkbox-wrapper">
+                            <input type="checkbox" data-tahajjud-index="${index}" ${completed ? 'checked' : ''}>
+                            <span class="checkmark"></span>
+                            <span class="tahajjud-rakats">2 Rakats</span>
+                        </label>
+                    `;
+                });
+            }
+            
+            return html;
+        }
+
+        // Save edited data
+        function saveEditedData(dateStr) {
+            const prayers = {};
+            const tahajjudSets = [];
+            
+            // Collect prayer data
+            document.querySelectorAll('.edit-form input[data-prayer]').forEach(cb => {
+                const prayer = cb.dataset.prayer;
+                const type = cb.dataset.type;
+                
+                if (!prayers[prayer]) {
+                    prayers[prayer] = {};
+                }
+                
+                prayers[prayer][type] = cb.checked;
+            });
+            
+            // Collect Tahajjud data
+            document.querySelectorAll('.edit-form input[data-tahajjud-index]').forEach(cb => {
+                const index = parseInt(cb.dataset.tahajjudIndex);
+                tahajjudSets[index] = cb.checked;
+            });
+            
+            // Update data
+            prayerData[dateStr] = {
+                ...prayerData[dateStr],
+                prayers: prayers,
+                tahajjudSets: tahajjudSets,
+                timestamp: new Date().toISOString()
+            };
+            
+            // Save to localStorage
+            localStorage.setItem('solatTraxData', JSON.stringify(prayerData));
+            
+            // Show success message
+            const content = document.getElementById('dataContent');
+            const successMsg = document.createElement('div');
+            successMsg.className = 'bg-green-100 border border-green-400 text-green-700 px-4 py-3 rounded mb-4';
+            successMsg.innerHTML = '<i class="fas fa-check-circle mr-2"></i>Data saved successfully!';
+            content.insertBefore(successMsg, content.firstChild);
+            
+            // Remove message after 3 seconds
+            setTimeout(() => {
+                successMsg.remove();
+            }, 3000);
+            
+            // If editing today's data, update the UI
+            const today = new Date().toDateString();
+            if (dateStr === today) {
+                // Update prayer checkboxes
+                Object.entries(prayers).forEach(([prayer, types]) => {
+                    Object.entries(types).forEach(([type, completed]) => {
+                        const checkbox = document.getElementById(`${prayer}-${type}`);
+                        if (checkbox) {
+                            checkbox.checked = completed;
+                        }
+                    });
+                });
+                
+                // Update Tahajjud
+                tahajjudSets = [...tahajjudSets];
+                updateTahajjudDisplay();
+                
+                // Update progress
+                updateProgress();
+            }
+        }
+
+        // Close modal
+        function closeModal() {
+            document.getElementById('dataModal').style.display = 'none';
+        }
+
+        // Toggle theme
+        function toggleTheme() {
+            const body = document.body;
+            const themeIcon = document.getElementById('themeIcon');
+            
+            body.classList.toggle('dark-mode');
+            
+            if (body.classList.contains('dark-mode')) {
+                themeIcon.classList.remove('fa-moon');
+                themeIcon.classList.add('fa-sun');
+                localStorage.setItem('theme', 'dark');
+            } else {
+                themeIcon.classList.remove('fa-sun');
+                themeIcon.classList.add('fa-moon');
+                localStorage.setItem('theme', 'light');
+            }
+        }
+
+        // Event listeners
+        document.addEventListener('DOMContentLoaded', function() {
+            // Initialize theme
+            const savedTheme = localStorage.getItem('theme');
+            if (savedTheme === 'dark') {
+                document.body.classList.add('dark-mode');
+                document.getElementById('themeIcon').classList.remove('fa-moon');
+                document.getElementById('themeIcon').classList.add('fa-sun');
+            }
+            
+            // Load streak
+            currentStreak = localStorage.getItem('currentStreak') || 0;
+            if (currentStreak > 0) {
+                document.getElementById('streakBadge').style.display = 'inline-block';
+                document.getElementById('streakCount').textContent = currentStreak;
+            }
+            
+            // Check for new day
+            checkNewDay();
+            
+            // Update dates and times
+            updateDates();
+            setPrayerTimes();
+            
+            // Load today's data
+            const today = new Date().toDateString();
+            const todayData = prayerData[today];
+            
+            if (todayData) {
+                // Load prayer checkboxes
+                Object.entries(todayData.prayers || {}).forEach(([prayer, types]) => {
+                    Object.entries(types).forEach(([type, completed]) => {
+                        const checkbox = document.getElementById(`${prayer}-${type}`);
+                        if (checkbox) {
+                            checkbox.checked = completed;
+                        }
+                    });
+                });
+                
+                // Load Tahajjud
+                tahajjudSets = [...(todayData.tahajjudSets || [])];
+                updateTahajjudDisplay();
+            }
+            
+            // Add event listeners to checkboxes
+            document.querySelectorAll('input[type="checkbox"]:not([data-prayer="tahajjud"])').forEach(checkbox => {
+                checkbox.addEventListener('change', function() {
+                    saveData();
+                    updateProgress();
+                });
+            });
+            
+            // Update progress
+            updateProgress();
+            
+            // Close modal when clicking outside
+            window.onclick = function(event) {
+                const modal = document.getElementById('dataModal');
+                if (event.target === modal) {
+                    closeModal();
+                }
+            };
+            
+            // Update time every minute
+            setInterval(updateDates, 60000);
+            
+            // Check for midnight reset
+            setInterval(checkNewDay, 60000);
+        });
+    </script>
+</body>
+</html>
